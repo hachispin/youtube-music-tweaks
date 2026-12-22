@@ -173,6 +173,81 @@ async function checkPalette(scripts) {
   check(name + ' · no script errors', !errors.length);
 }
 
+async function checkSearch() {
+  const {doc, win, theme, $, errors} = await fixture('../', ['ui-tweaks', 'light-mode']);
+  doc.body.innerHTML = `
+    <style>
+      ytmusic-search-box, #suggestion-list { display: block }
+      #suggestion-list { padding: 10px; min-height: 12px; background: #ddd }
+      ytmusic-search-suggestion:not([hidden]) { display: block }
+    </style>
+    <ytmusic-search-box opened>
+      <div class="search-container ytmusic-search-box">
+        <div class="search-box ytmusic-search-box"><input type="search"></div>
+        <div class="ytmusic-search-box" id="suggestion-list"><!-- placeholder --></div>
+      </div>
+    </ytmusic-search-box>`;
+  const input = $('input');
+  const list = $('#suggestion-list');
+  const collapsed = () => list.getClientRects().length === 0;
+  input.focus();
+  const start = input.getBoundingClientRect();
+  for (const light of [false, true]) {
+    theme(light);
+    const name = light ? 'Light' : 'Dark';
+    list.replaceChildren();
+    check(name + ' · no empty suggestion panel', collapsed());
+    list.innerHTML = '<ytmusic-search-suggestions-section><div id="contents"> <template></template></div></ytmusic-search-suggestions-section>';
+    check(name + ' · empty section and template stay collapsed', collapsed());
+    const contents = $('#contents');
+    contents.innerHTML = '<ytmusic-search-suggestion>Recent search</ytmusic-search-suggestion>';
+    check(name + ' · history is visible before typing', !collapsed() && list.offsetHeight > 0);
+    contents.firstElementChild.hidden = true;
+    check(name + ' · hidden suggestion leaves no space', collapsed());
+    contents.firstElementChild.hidden = false;
+    $('ytmusic-search-suggestions-section').hidden = true;
+    check(name + ' · hidden section leaves no space', collapsed());
+    list.innerHTML = '<div role="option">Search suggestion</div>';
+    check(name + ' · direct option stays visible', !collapsed());
+    list.innerHTML = '<ytmusic-message-renderer>No matches</ytmusic-message-renderer>';
+    check(name + ' · an explicit message stays visible', !collapsed());
+    list.innerHTML = '<ytmusic-search-suggestions-section><div id="contents"></div></ytmusic-search-suggestions-section>';
+  }
+  const contents = $('#contents');
+  const box = $('ytmusic-search-box');
+  box.setAttribute('is-mobile-view', '');
+  check('Mobile search keeps its native panel', !collapsed());
+  box.removeAttribute('is-mobile-view');
+  await wait(200);
+  let reads = 0;
+  const suggestion = '<ytmusic-search-suggestion><span>Artist</span></ytmusic-search-suggestion>';
+  const song = `<ytmusic-responsive-list-item-renderer><ytmusic-item-thumbnail-overlay-renderer>
+    <ytmusic-play-button-renderer id="play-button"></ytmusic-play-button-renderer>
+  </ytmusic-item-thumbnail-overlay-renderer></ytmusic-responsive-list-item-renderer>`;
+  for (let i = 0; i < 20; i++) {
+    input.value = 'query ' + i;
+    input.dispatchEvent(new win.Event('input', {bubbles:true}));
+    contents.innerHTML = suggestion.repeat(8) + song;
+    Object.defineProperty($('#play-button'), 'data', { get() { reads++; } });
+    await Promise.resolve();
+  }
+  check('Typing · skips transient play buttons', reads === 0);
+  const end = input.getBoundingClientRect();
+  check('Typing · field stays focused and stationary', doc.activeElement === input &&
+    start.x === end.x && start.y === end.y && start.width === end.width && input.value === 'query 19');
+  contents.innerHTML = song;
+  const play = $('#play-button');
+  play.data = {playNavigationEndpoint:{watchEndpoint:{watchEndpointMusicSupportedConfigs:{
+    watchEndpointMusicConfig:{musicVideoType:'MUSIC_VIDEO_TYPE_OMV'}
+  }}}};
+  check('Rich result appears immediately', !collapsed());
+  await wait(250);
+  check('Rich result keeps the video play treatment', play.hasAttribute('data-ytm-video-play-button'));
+  contents.replaceChildren();
+  check('Removing the last result collapses the list immediately', collapsed());
+  check('No search errors', !errors.length);
+}
+
 async function checkControls() {
   const {doc, $, errors} = await fixture('../', ['ui-tweaks']);
   const play = 'ytmusic-play-button-renderer';
@@ -283,6 +358,7 @@ async function run() {
   for (const scripts of [['ui-tweaks'],['light-mode'],['ui-tweaks','light-mode'],['light-mode','ui-tweaks']]) {
     await checkPalette(scripts);
   }
+  await checkSearch();
   await checkControls();
   await checkArtwork();
   check('Unrelated offscreen mutations ignored', await benchmark('../', true) === 0);
