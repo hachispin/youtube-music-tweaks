@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Music UI Tweaks
 // @namespace    https://music.youtube.com/
-// @version      1.2.5
+// @version      1.3.0
 // @description  Shared layout, artwork dimming, and menu interaction tweaks for YouTube Music.
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -22,7 +22,7 @@
       pointer-events: none;
     }
 
-    :is(.image-wrapper, .left-items):has(> img[data-ytm-artwork-fallback]:not([hidden])) {
+    :is(.image-wrapper, .left-items):has(> img[data-ytm-artwork-fallback]) {
       & > :is(ytmusic-thumbnail-renderer.image, ytmusic-thumbnail-renderer.thumbnail, yt-img-shadow.thumbnail),
       & > .thumbnail-wrapper > ytmusic-thumbnail-renderer.thumbnail {
         visibility: hidden;
@@ -56,8 +56,14 @@
         --ytm-menu-hover: var(--ytmusic-search-suggestion-focus-active-background, rgb(255 255 255 / 10%));
       }
 
-      html:root ytmusic-app tp-yt-app-drawer[persistent] #guide-wrapper.ytmusic-app {
-        transition: background-color .2s, border-color .2s;
+      @media (prefers-reduced-motion: no-preference) {
+        html:root ytmusic-app tp-yt-app-drawer[persistent] #guide-wrapper.ytmusic-app {
+          transition: background-color .2s, border-color .2s;
+        }
+
+        html:root ytmusic-search-page ytmusic-tabs {
+          transition: background-color .2s;
+        }
       }
 
       html:root ytmusic-guide-entry-renderer tp-yt-paper-item.ytmusic-guide-entry-renderer {
@@ -140,10 +146,8 @@
         order: 1;
       }
 
-      html:root ytmusic-search-page ytmusic-tabs {
-        transition: background-color .2s;
-      }
-
+      /* Stock Music is dark even when the system is light. Light Mode
+         overrides these defaults with an extra :root in either install order. */
       html:root :is(
         ytmusic-search-page,
         #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
@@ -152,51 +156,44 @@
         min-width: 36px;
         border: 0;
         border-radius: var(--ytm-radius-medium);
+        --ytm-filter-base: var(--ytmusic-background, #030303);
+        --ytm-filter-fill: color-mix(in srgb, var(--ytmusic-color-white1, #fff) 10%, var(--ytm-filter-base));
+        --yt-endpoint-color: currentColor;
+        --yt-endpoint-hover-color: currentColor;
+        --yt-endpoint-visited-color: currentColor;
+        --icon-color: currentColor;
+        --iron-icon-fill-color: currentColor;
+        background-color: var(--ytm-filter-fill);
+        color: var(--ytmusic-color-white1, #fff);
+
+        &:is(:hover, :focus-visible) {
+          background-color: color-mix(in srgb, var(--ytmusic-color-white1, #fff) 12%, var(--ytm-filter-fill));
+        }
+
+        & > yt-icon {
+          color: inherit;
+        }
       }
 
-      @media (prefers-color-scheme: dark) {
-        html:root :is(
-          ytmusic-search-page,
-          #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
-        ) ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer {
-          --ytm-filter-base: var(--ytmusic-background);
-          --ytm-filter-fill: color-mix(in srgb, var(--ytmusic-color-white1) 10%, var(--ytm-filter-base));
-          --yt-endpoint-color: currentColor;
-          --yt-endpoint-hover-color: currentColor;
-          --yt-endpoint-visited-color: currentColor;
-          --icon-color: currentColor;
-          --iron-icon-fill-color: currentColor;
-          background-color: var(--ytm-filter-fill);
-          color: var(--ytmusic-color-white1);
+      html:root #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
+        ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer {
+        --ytm-filter-base: transparent;
+      }
 
-          &:is(:hover, :focus-visible) {
-            background-color: color-mix(in srgb, var(--ytmusic-color-white1) 12%, var(--ytm-filter-fill));
-          }
+      html:root :is(
+        ytmusic-search-page,
+        #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
+      ) :is(
+        ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer[aria-selected="true"],
+        ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer[role="button"]:has(> yt-icon):not(:has(> .text)),
+        ytmusic-chip-cloud-chip-renderer:is([is-selected], [selected], .iron-selected, [data-ytm-clear-filter])
+          a.ytmusic-chip-cloud-chip-renderer
+      ) {
+        --ytm-filter-fill: var(--ytmusic-color-white1, #fff);
+        color: var(--ytmusic-color-black4, #030303);
 
-          & > yt-icon {
-            color: inherit;
-          }
-        }
-
-        html:root #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
-          ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer {
-          --ytm-filter-base: transparent;
-        }
-
-        html:root :is(
-          ytmusic-search-page,
-          #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
-        ) :is(
-          ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer[aria-selected="true"],
-          ytmusic-chip-cloud-chip-renderer:is([is-selected], [selected], .iron-selected, [data-ytm-clear-filter])
-            a.ytmusic-chip-cloud-chip-renderer
-        ) {
-          --ytm-filter-fill: var(--ytmusic-color-white1);
-          color: var(--ytmusic-color-black4);
-
-          &:is(:hover, :focus-visible) {
-            background-color: color-mix(in srgb, var(--ytmusic-color-black4) 12%, var(--ytm-filter-fill));
-          }
+        &:is(:hover, :focus-visible) {
+          background-color: color-mix(in srgb, var(--ytmusic-color-black4, #030303) 12%, var(--ytm-filter-fill));
         }
       }
 
@@ -328,7 +325,7 @@
 
         html:root ytmusic-two-row-item-renderer ytmusic-item-thumbnail-overlay-renderer:not([is-mobile-web]) {
           /* Returning focus to the menu button should not reveal Play. */
-          &:not(:hover, :has(> #content > #play-button:focus-visible)) {
+          &:not(:hover, :has(> #content > #play-button:focus-visible, > #content > #play-button :focus-visible)) {
             & > #content.ytmusic-item-thumbnail-overlay-renderer
               > ytmusic-play-button-renderer#play-button:not([state=playing], [state=loading]) {
               opacity: 0;
@@ -336,7 +333,7 @@
             }
           }
 
-          &:has(> #content > #play-button:focus-visible) {
+          &:has(> #content > #play-button:focus-visible, > #content > #play-button :focus-visible) {
             & > #background.ytmusic-item-thumbnail-overlay-renderer,
             & > #content.ytmusic-item-thumbnail-overlay-renderer > ytmusic-play-button-renderer#play-button {
               opacity: 1;
@@ -416,7 +413,7 @@
           ytmusic-toggle-menu-service-item-renderer,
           ytmusic-multi-select-menu-item-renderer
         ):not([is-disabled], [disabled], [aria-disabled="true"], [is-request-in-progress]) {
-          &:is(:focus, :focus-within):not(:hover) {
+          &:focus-within:not(:hover, :focus-visible, :has(:focus-visible)) {
             background-color: transparent;
           }
         }
@@ -452,111 +449,187 @@
     }
   `);
 
-  const homeChipSelector = 'ytmusic-browse-response ytmusic-section-list-renderer #header ytmusic-chip-cloud-chip-renderer';
-  const searchChipSelector = 'ytmusic-search-page ytmusic-chip-cloud-chip-renderer';
-  const queueChipSelector = 'ytmusic-queue-header-renderer #buttons ytmusic-chip-cloud-chip-renderer';
-  const chipSelector = `${homeChipSelector}, ${searchChipSelector}, ${queueChipSelector}`;
-  const thumbnailPlayButton = 'ytmusic-play-button-renderer#play-button.ytmusic-item-thumbnail-overlay-renderer';
-  const compactArtworkItems = [
-    'ytmusic-responsive-list-item-renderer',
-    'ytmusic-multi-row-list-item-renderer',
-    'ytmusic-player-queue-item'
-  ];
-  const artworkItem = ['ytmusic-two-row-item-renderer', ...compactArtworkItems].join(', ');
-  const artworkWrapper = [
-    '.image-wrapper.ytmusic-two-row-item-renderer',
-    ...compactArtworkItems.map(item => `.left-items.${item}`)
+  const chipTag = 'ytmusic-chip-cloud-chip-renderer';
+  const homeChip = 'ytmusic-browse-response ytmusic-section-list-renderer #header';
+  const queueChip = 'ytmusic-queue-header-renderer #buttons';
+  const playTag = 'ytmusic-play-button-renderer';
+  const videoTypes = new Set(['MUSIC_VIDEO_TYPE_OMV', 'MUSIC_VIDEO_TYPE_UGC']);
+  const artworkItem = [
+    'ytmusic-two-row-item-renderer', 'ytmusic-responsive-list-item-renderer',
+    'ytmusic-multi-row-list-item-renderer', 'ytmusic-player-queue-item'
   ].join(', ');
-  const watchedElements = `${chipSelector}, ${thumbnailPlayButton}, ${artworkItem}`;
-  const musicVideoTypes = new Set(['MUSIC_VIDEO_TYPE_OMV', 'MUSIC_VIDEO_TYPE_UGC']);
-  const artworkState = new WeakMap();
+  const nativeThumbnail = ':scope > ytmusic-thumbnail-renderer:is(.image, .thumbnail), ' +
+    ':scope > .thumbnail-wrapper > ytmusic-thumbnail-renderer.thumbnail';
+  const artworkDelay = 800;
+  const artwork = new WeakMap();
+  const recovered = new WeakMap();
 
-  const artworkVisibility = new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      const state = artworkState.get(target);
-      if (!state || !target.isConnected) continue;
-      state.visible = isIntersecting;
-      updateArtwork(target, state);
+  // Firefox may expose page-owned renderer properties through an Xray wrapper.
+  const renderer = element => element?.wrappedJSObject ?? element;
+
+  // Find the smallest adequate image, or the largest available. Never sort the
+  // site's array. A failed CDN URL can be skipped for one alternate attempt.
+  function artworkSource(thumbnails, width, skip) {
+    let adequate, largest;
+    for (const entry of thumbnails) {
+      if (!entry || entry.url === skip || !/^(https:)?\/\//i.test(entry.url)) continue;
+      const size = entry.width ?? 0;
+      if (size >= width && (!adequate || size < adequate.width)) adequate = entry;
+      if (!largest || size > (largest.width ?? 0)) largest = entry;
     }
-  });
-
-  function getArtworkSource(thumbnailData, width) {
-    const thumbnails = Array.from(thumbnailData?.thumbnails ?? []);
-    const urls = thumbnails.filter(thumbnail => /^(https:)?\/\//i.test(thumbnail.url));
-    urls.sort((first, second) => (first.width ?? 0) - (second.width ?? 0));
-    return (urls.find(thumbnail => thumbnail.width >= width) ?? urls.at(-1))?.url;
+    return (adequate ?? largest)?.url;
   }
 
-  function observeArtwork(wrapper) {
-    const state = artworkState.get(wrapper);
-    if (state) {
-      updateArtwork(wrapper, state);
-    } else {
-      artworkState.set(wrapper, { visible: false, timer: null, fallback: null });
-      artworkVisibility.observe(wrapper);
+  function resetArtwork(state) {
+    clearTimeout(state.timer);
+    state.timer = null;
+    if (state.image) {
+      state.image.onload = state.image.onerror = null;
+      state.image.remove();
+      state.image = null;
     }
   }
 
-  function updateArtwork(wrapper, state, recover = false) {
-    const item = wrapper.closest(artworkItem);
-    const nativeRenderer = wrapper.querySelector(
-      ':scope > ytmusic-thumbnail-renderer:is(.image, .thumbnail), ' +
-      ':scope > .thumbnail-wrapper > ytmusic-thumbnail-renderer.thumbnail'
-    );
-    const imageHost = nativeRenderer?.querySelector('yt-img-shadow') ??
+  function nativeReady(wrapper, state) {
+    const host = wrapper.querySelector(nativeThumbnail)?.querySelector('yt-img-shadow') ??
       wrapper.querySelector(':scope > yt-img-shadow.thumbnail');
-    const nativeImage = (imageHost?.shadowRoot ?? imageHost)?.querySelector('img');
-    const nativeReady = imageHost?.hasAttribute('loaded') &&
-      (!nativeImage || nativeImage.naturalWidth > 1);
-
-    if (nativeReady || item?.matches('ytmusic-responsive-list-item-renderer[unplayable]')) {
-      state.fallback?.remove();
-      state.fallback = null;
-      return;
+    const img = (host?.shadowRoot ?? host)?.querySelector('img');
+    // "loaded" and the actual image load can arrive in either order.
+    if (state.native !== img) {
+      state.native?.removeEventListener('load', state.refresh);
+      img?.addEventListener('load', state.refresh);
+      state.native = img;
     }
-    if (!state.visible && !state.fallback) return;
+    return host?.hasAttribute('loaded') && (!img || img.naturalWidth > 1);
+  }
 
-    const itemData = (item?.wrappedJSObject ?? item)?.data;
-    const data = itemData?.thumbnailRenderer?.musicThumbnailRenderer ?? itemData?.thumbnail?.musicThumbnailRenderer ??
-      (nativeRenderer?.wrappedJSObject ?? nativeRenderer)?.data;
-    const thumbnail = data?.thumbnail ?? itemData?.thumbnail ?? (imageHost?.wrappedJSObject ?? imageHost)?.thumbnail;
-    const source = getArtworkSource(thumbnail, wrapper.clientWidth * window.devicePixelRatio);
-    if (state.fallback && state.fallback.getAttribute('src') !== source) {
-      state.fallback.remove();
-      state.fallback = null;
-    }
-    if (!state.visible || !source || state.fallback || state.timer) return;
+  function readArtwork(wrapper, state) {
+    const item = renderer(state.item).data;
+    const data = item?.thumbnailRenderer?.musicThumbnailRenderer ?? item?.thumbnail?.musicThumbnailRenderer ??
+      renderer(wrapper.querySelector(nativeThumbnail))?.data;
+    const thumbnail = data?.thumbnail ?? item?.thumbnail ?? renderer(wrapper.querySelector('yt-img-shadow'))?.thumbnail;
+    const width = (state.width || wrapper.clientWidth) * window.devicePixelRatio;
+    return {
+      thumbnails: Array.isArray(thumbnail?.thumbnails) ? thumbnail.thumbnails : [],
+      width,
+      contain: data?.thumbnailScale === 'MUSIC_THUMBNAIL_SCALE_ASPECT_FIT' ||
+        state.item.localName === 'ytmusic-player-queue-item'
+    };
+  }
 
-    if (!recover) {
-      // Let YouTube Music's own lazy loader paint first.
-      state.timer = setTimeout(() => {
-        state.timer = null;
-        if (wrapper.isConnected) updateArtwork(wrapper, state, true);
-      }, 800);
-      return;
-    }
-
+  function loadArtwork(wrapper, state, info, source = artworkSource(info.thumbnails, info.width), retry = true) {
+    if (!source) return;
     const image = document.createElement('img');
     image.setAttribute('data-ytm-artwork-fallback', '');
     image.alt = '';
     image.draggable = false;
-    image.hidden = true;
-    if (data?.thumbnailScale === 'MUSIC_THUMBNAIL_SCALE_ASPECT_FIT' ||
-        item?.matches('ytmusic-player-queue-item')) {
-      image.style.objectFit = 'contain';
-    }
-    image.addEventListener('load', () => { image.hidden = false; }, { once: true });
-    state.fallback = image;
+    image.decoding = 'async';
+    if (info.contain) image.style.objectFit = 'contain';
+    state.image = image;
+    state.source = source;
+    image.onload = () => {
+      if (state.image !== image || !wrapper.isConnected) return;
+      // A virtual row may have changed songs while the request was in flight.
+      if (nativeReady(wrapper, state) || !readArtwork(wrapper, state).thumbnails.some(t => t?.url === source)) {
+        resetArtwork(state);
+        state.refresh();
+        return;
+      }
+      recovered.set(wrapper, source);
+      wrapper.prepend(image);
+    };
+    image.onerror = () => {
+      if (state.image !== image) return;
+      state.image = null;
+      if (retry && wrapper.isConnected) {
+        const alternative = artworkSource(info.thumbnails, info.width, source);
+        if (alternative) loadArtwork(wrapper, state, info, alternative, false);
+      }
+    };
     image.src = source;
-    wrapper.prepend(image);
+  }
+
+  function refreshArtwork(wrapper, state, recover = false) {
+    if (!wrapper.isConnected || state.item.hasAttribute('unplayable') || nativeReady(wrapper, state)) {
+      if (state.timer || state.image) {
+        state.observer.observe(state.item, { attributeFilter: ['unplayable'] });
+        resetArtwork(state);
+      }
+      return;
+    }
+    if (state.image) {
+      if (readArtwork(wrapper, state).thumbnails.some(t => t?.url === state.source) &&
+          (!state.image.complete || state.image.parentElement === wrapper)) return;
+      resetArtwork(state);
+    }
+    // Healthy images and short visits never need renderer data or a layout read.
+    if (state.timer) return;
+    // A link change signals row reuse. Only missing covers need this extra watch.
+    state.observer.observe(state.item, { attributeFilter: ['unplayable', 'href'], subtree: true });
+    const cached = recovered.get(wrapper);
+    if (cached && !recover) {
+      recovered.delete(wrapper);
+      const info = readArtwork(wrapper, state);
+      if (info.thumbnails.some(t => t?.url === cached)) {
+        loadArtwork(wrapper, state, info, cached);
+        return;
+      }
+    }
+    if (recover) {
+      loadArtwork(wrapper, state, readArtwork(wrapper, state));
+    } else {
+      state.timer = setTimeout(() => {
+        state.timer = null;
+        refreshArtwork(wrapper, state, true);
+      }, artworkDelay);
+    }
+  }
+
+  function pauseArtwork(wrapper) {
+    const state = artwork.get(wrapper);
+    if (!state) return;
+    state.observer.disconnect();
+    state.native?.removeEventListener('load', state.refresh);
+    resetArtwork(state);
+    artwork.delete(wrapper);
+  }
+
+  // Allocate observers and listeners only for the visible part of a shelf.
+  const visibility = new IntersectionObserver(entries => {
+    for (const { target: wrapper, isIntersecting, boundingClientRect } of entries) {
+      if (!isIntersecting || !wrapper.isConnected) {
+        pauseArtwork(wrapper);
+        continue;
+      }
+      const item = wrapper.closest(artworkItem);
+      if (!item || artwork.has(wrapper)) continue;
+      const state = { item, width: boundingClientRect.width, timer: null, image: null };
+      state.refresh = () => refreshArtwork(wrapper, state);
+      state.observer = new MutationObserver(state.refresh);
+      artwork.set(wrapper, state);
+      state.observer.observe(wrapper, {
+        childList: true, subtree: true, attributeFilter: ['src', 'loaded', 'srcset']
+      });
+      state.observer.observe(item, { attributeFilter: ['unplayable'] });
+      state.refresh();
+    }
+  });
+
+  function watchArtwork(wrapper) {
+    const item = wrapper.closest(artworkItem);
+    const state = artwork.get(wrapper);
+    if (state && state.item !== item) {
+      visibility.unobserve(wrapper);
+      pauseArtwork(wrapper);
+    }
+    if (item) visibility.observe(wrapper);
   }
 
   function updateChip(chip) {
-    // Firefox can expose the page's renderer data through an Xray wrapper.
-    const renderer = chip.wrappedJSObject ?? chip;
-    const data = renderer.data;
-    const isSearchChip = chip.matches(searchChipSelector);
-    const isQueueChip = chip.matches(queueChipSelector);
+    const host = renderer(chip);
+    const data = host.data;
+    const isSearchChip = !!chip.closest('ytmusic-search-page');
+    const isQueueChip = !!chip.closest(queueChip);
     chip.toggleAttribute('data-ytm-clear-filter', isSearchChip && data?.icon?.iconType === 'CLOSE');
 
     const fallback = chip.querySelector('[data-ytm-chip-label]');
@@ -573,7 +646,7 @@
     // The queue header can create its action before its icon and label are stamped.
     const iconType = data?.icon?.iconType;
     const icon = isQueueChip && iconType && !anchor.querySelector(':scope > yt-icon:not([data-ytm-chip-icon])')
-      ? renderer.getMusicIconFromType?.(iconType)
+      ? host.getMusicIconFromType?.(iconType)
       : null;
     if (!icon) {
       fallbackIcon?.remove();
@@ -589,7 +662,8 @@
     }
 
     const hasNativeLabel = Array.from(anchor.childNodes).some(node =>
-      node !== fallback && !node.hasAttribute?.('data-ytm-chip-icon') && node.textContent.trim()
+      node !== fallback && (node.nodeType === Node.TEXT_NODE ||
+        (node.nodeType === Node.ELEMENT_NODE && node.localName !== 'yt-icon')) && node.textContent.trim()
     );
     const text = data?.text;
     const label = (text?.simpleText ?? text?.runs?.map(run => run.text).join('') ?? '').trim();
@@ -612,60 +686,103 @@
 
   function markVideoPlayButton(button) {
     // The play endpoint identifies videos even when their artwork is cropped square.
-    const endpoint = (button.wrappedJSObject ?? button).data?.playNavigationEndpoint;
+    const endpoint = renderer(button).data?.playNavigationEndpoint;
     const type = endpoint?.watchEndpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType;
-    button.toggleAttribute('data-ytm-video-play-button', musicVideoTypes.has(type));
+    button.toggleAttribute('data-ytm-video-play-button', videoTypes.has(type));
   }
 
-  // Process only affected controls and deduplicate them within each mutation batch.
-  const observer = new MutationObserver(records => {
-    const affected = new Set();
-    const removedArtwork = new Set();
-    for (const { target, addedNodes, removedNodes } of records) {
-      const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
-      const control = element?.closest(watchedElements);
-      if (control) affected.add(control);
+  // One observer can watch all compact play buttons. MutationObserver keeps
+  // weak references to its targets. Large tiles are handled entirely in CSS.
+  const playChanges = new MutationObserver(records => {
+    const buttons = new Set();
+    for (const { target } of records) {
+      const button = target.localName === playTag ? target : target.closest(playTag);
+      if (button?.isConnected) buttons.add(button);
+    }
+    buttons.forEach(markVideoPlayButton);
+  });
 
-      for (const node of addedNodes) {
-        if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        if (node.matches(watchedElements)) affected.add(node);
-        node.querySelectorAll(watchedElements).forEach(child => affected.add(child));
+  function watchPlayButton(button) {
+    if (button.id !== 'play-button' || button.closest('ytmusic-two-row-item-renderer') ||
+        !button.closest('ytmusic-item-thumbnail-overlay-renderer')) return;
+    markVideoPlayButton(button);
+    playChanges.observe(button, {
+      childList: true, subtree: true, attributeFilter: ['state', 'aria-label', 'href']
+    });
+  }
+
+  // Watch character data only on chips. Changes to lyrics, play counts and
+  // the player clock no longer trigger a scan of the surrounding song row.
+  const chips = new WeakMap();
+  function watchChip(chip) {
+    const previous = chips.get(chip);
+    if (!chip.isConnected || !chip.closest(`${homeChip}, ${queueChip}, ytmusic-search-page`)) {
+      previous?.observer.disconnect();
+      clearTimeout(previous?.timer);
+      chips.delete(chip);
+      return;
+    }
+    updateChip(chip);
+    if (previous) return;
+    const refresh = () => updateChip(chip);
+    const observer = new MutationObserver(refresh);
+    observer.observe(chip, {
+      childList: true, characterData: true, subtree: true,
+      attributeFilter: ['aria-selected', 'aria-label', 'chip-style', 'role', 'href']
+    });
+    // Polymer can supply data without changing the DOM on first playback.
+    const timer = renderer(chip).data?.text ? null : setTimeout(refresh, 400);
+    chips.set(chip, { observer, timer });
+  }
+
+  // Discover only added/removed branches. A fragment and its descendants
+  // can appear in the same batch, so visit the outermost branch once.
+  const wrappers = '.image-wrapper, .left-items';
+  const targets = `${chipTag}, ${playTag}, ${wrappers}`;
+  function visit(element) {
+    if (element.localName === chipTag) watchChip(element);
+    else if (element.localName === playTag) watchPlayButton(element);
+    else watchArtwork(element);
+  }
+
+  function forget(element) {
+    if (element.localName === chipTag) watchChip(element);
+    else {
+      visibility.unobserve(element);
+      pauseArtwork(element);
+    }
+  }
+
+  function discover(root) {
+    const connected = root.isConnected;
+    const selector = connected ? targets : `${chipTag}, ${wrappers}`;
+    const handle = connected ? visit : forget;
+    if (root.matches(selector)) handle(root);
+    if (root.firstElementChild) root.querySelectorAll(selector).forEach(handle);
+  }
+
+  const discovery = new MutationObserver(records => {
+    const roots = new Set();
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE) roots.add(node);
       }
-
-      for (const node of removedNodes) {
-        if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        if (artworkState.has(node)) removedArtwork.add(node);
-        node.querySelectorAll(artworkWrapper).forEach(child => removedArtwork.add(child));
+      for (const node of record.removedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE) roots.add(node);
       }
     }
-
-    for (const wrapper of removedArtwork) {
-      const state = artworkState.get(wrapper);
-      if (!state || wrapper.isConnected) continue;
-      artworkVisibility.unobserve(wrapper);
-      clearTimeout(state.timer);
-      state.fallback?.remove();
-      artworkState.delete(wrapper);
-    }
-
-    for (const control of affected) {
-      if (!control.isConnected) continue;
-      if (control.matches(thumbnailPlayButton)) markVideoPlayButton(control);
-      else if (control.matches(chipSelector)) updateChip(control);
-      else control.querySelectorAll(artworkWrapper).forEach(observeArtwork);
+    for (const root of roots) {
+      let parent = roots.size > 1 ? root.parentElement : null;
+      while (parent && !roots.has(parent)) parent = parent.parentElement;
+      if (!parent) discover(root);
     }
   });
-  observer.observe(document, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributeFilter: ['aria-selected', 'aria-label', 'chip-style', 'role', 'state', 'href', 'src', 'loaded', 'unplayable']
-  });
-  document.querySelectorAll(artworkWrapper).forEach(observeArtwork);
-  customElements.whenDefined('ytmusic-chip-cloud-chip-renderer').then(() => {
-    document.querySelectorAll(chipSelector).forEach(updateChip);
-  });
-  customElements.whenDefined('ytmusic-play-button-renderer').then(() => {
-    document.querySelectorAll(thumbnailPlayButton).forEach(markVideoPlayButton);
-  });
+  discovery.observe(document, { childList: true, subtree: true });
+  document.querySelectorAll(targets).forEach(visit);
+  // Also cover markup stamped before its custom elements were upgraded.
+  for (const tag of [chipTag, playTag]) {
+    if (!customElements.get(tag)) {
+      customElements.whenDefined(tag).then(() => document.querySelectorAll(tag).forEach(visit));
+    }
+  }
 })();
