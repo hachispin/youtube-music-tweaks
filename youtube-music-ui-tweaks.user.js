@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Music UI Tweaks
 // @namespace    https://music.youtube.com/
-// @version      1.3.0
+// @version      1.3.1
 // @description  Shared layout, artwork dimming, and menu interaction tweaks for YouTube Music.
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -90,6 +90,17 @@
       html:root ytmusic-search-box #suggestion-list.ytmusic-search-box {
         margin-block-start: 8px;
         border-radius: var(--ytm-radius-popup);
+      }
+
+      /* An empty suggestion section can still contain Polymer templates.
+         Collapse the panel itself so its padding, gap and shadow go away too. */
+      html:root ytmusic-search-box:not([is-mobile-view]) #suggestion-list:not(:has(
+        :is(ytmusic-search-suggestion, ytmusic-search-suggestion-renderer,
+          ytmusic-responsive-list-item-renderer, ytmusic-two-row-item-renderer, ytmusic-message-renderer,
+          [role="option"], [role="listitem"], [role="status"]:not(:empty), [role="alert"]:not(:empty),
+          a[href]):not([hidden], [hidden] *, [aria-hidden="true"], [aria-hidden="true"] *)
+      )) {
+        display: none;
       }
 
       html:root :is(
@@ -739,8 +750,17 @@
   // can appear in the same batch, so visit the outermost branch once.
   const wrappers = '.image-wrapper, .left-items';
   const targets = `${chipTag}, ${playTag}, ${wrappers}`;
+  const suggestionList = 'ytmusic-search-box #suggestion-list';
+  const discoveryTargets = `${targets}, ${suggestionList}`;
+  const suggestions = new WeakMap();
+
   function visit(element) {
-    if (element.localName === chipTag) watchChip(element);
+    if (element.id === 'suggestion-list') {
+      // An already populated list is also visited by the initial page scan.
+      if (!suggestions.has(element)) {
+        suggestions.set(element, { controls: element.querySelectorAll(targets), timer: null });
+      }
+    } else if (element.localName === chipTag) watchChip(element);
     else if (element.localName === playTag) watchPlayButton(element);
     else watchArtwork(element);
   }
@@ -755,15 +775,44 @@
 
   function discover(root) {
     const connected = root.isConnected;
-    const selector = connected ? targets : `${chipTag}, ${wrappers}`;
+    const selector = connected ? discoveryTargets : `${chipTag}, ${wrappers}`;
     const handle = connected ? visit : forget;
     if (root.matches(selector)) handle(root);
     if (root.firstElementChild) root.querySelectorAll(selector).forEach(handle);
   }
 
+  // Let Music paint each suggestion immediately. Only inspect the rows
+  // that survive a burst of typing for our extra artwork and play controls.
+  function queueSuggestions(list) {
+    let state = suggestions.get(list);
+    if (!state) {
+      state = { controls: [], timer: null };
+      suggestions.set(list, state);
+    }
+    clearTimeout(state.timer);
+    state.timer = setTimeout(() => {
+      for (const control of state.controls) {
+        if (!control.isConnected) forget(control);
+      }
+      if (!list.isConnected) {
+        suggestions.delete(list);
+        return;
+      }
+      state.controls = list.querySelectorAll(targets);
+      state.controls.forEach(visit);
+    }, 150);
+  }
+
   const discovery = new MutationObserver(records => {
     const roots = new Set();
+    let lastList;
     for (const record of records) {
+      const list = record.target.closest?.(suggestionList);
+      if (list) {
+        if (list !== lastList) queueSuggestions(list);
+        lastList = list;
+        continue;
+      }
       for (const node of record.addedNodes) {
         if (node.nodeType === Node.ELEMENT_NODE) roots.add(node);
       }
@@ -778,7 +827,7 @@
     }
   });
   discovery.observe(document, { childList: true, subtree: true });
-  document.querySelectorAll(targets).forEach(visit);
+  document.querySelectorAll(discoveryTargets).forEach(visit);
   // Also cover markup stamped before its custom elements were upgraded.
   for (const tag of [chipTag, playTag]) {
     if (!customElements.get(tag)) {
