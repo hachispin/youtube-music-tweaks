@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Music Light Mode
 // @namespace    https://music.youtube.com/
-// @version      1.2.5
+// @version      1.3.0
 // @description  A light colour palette for YouTube Music that follows your device setting.
 // @match        https://music.youtube.com/*
 // @run-at       document-start
@@ -42,11 +42,10 @@
         --ytm-link: #065fd4;
         --ytm-artwork-wash: #fcfcfc55;
         --ytm-hero-scrim: #fcfcfce6;
-      }
-
-      html:root:root {
+        --ytm-primary-hover: #292929;
         --ytm-button-hover: color-mix(in srgb, var(--ytm-on-surface) 14%, transparent);
 
+        /* YouTube Music palette */
         --ytmusic-background: var(--ytm-surface);
         --ytmusic-general-background-c: var(--ytm-surface);
         --ytmusic-general-background-a: var(--ytm-surface-low);
@@ -134,6 +133,7 @@
         --yt-sys-color-baseline--outline: var(--ytm-divider);
         --yt-sys-color-baseline--touch-response: var(--ytm-on-surface);
 
+        /* Compatibility aliases for views that still use generated tokens. */
         --t3e41d7b17b187f69: var(--ytm-surface);
         --t518e925f61bdcb91: var(--ytm-surface-high);
         --tbdeaf5bc17152abc: var(--ytm-surface-low);
@@ -230,7 +230,7 @@
         background-color: var(--ytm-surface-high);
         border-color: transparent;
 
-        &:hover {
+        &:is(:hover, :focus-visible) {
           background-color: var(--ytm-surface-highest);
         }
       }
@@ -247,7 +247,7 @@
           --iron-icon-fill-color: currentColor;
           color: var(--ytmusic-menu-renderer-overflow-button-color);
 
-          &:hover:not(:disabled, [disabled], [aria-disabled="true"]) {
+          &:is(:hover, :focus-visible):not(:disabled, [disabled], [aria-disabled="true"]) {
             background-color: var(--ytm-button-hover);
           }
         }
@@ -273,7 +273,7 @@
         background-color: transparent;
         border: 1px solid var(--ytm-outline);
 
-        &:hover:not(:disabled, [disabled], [aria-disabled="true"]) {
+        &:is(:hover, :focus-visible):not(:disabled, [disabled], [aria-disabled="true"]) {
           background-color: var(--ytm-button-hover);
           border-color: var(--ytm-on-variant);
         }
@@ -309,10 +309,16 @@
         background-color: var(--ytm-selected-hover) !important;
       }
 
-      html:root :is(
+      html:root:root :is(
         ytmusic-search-page,
         #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
       ) ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer {
+        --yt-endpoint-color: currentColor;
+        --yt-endpoint-hover-color: currentColor;
+        --yt-endpoint-visited-color: currentColor;
+        --icon-color: currentColor;
+        --iron-icon-fill-color: currentColor;
+        color: var(--ytm-on-surface);
         --ytm-filter-base: var(--ytm-surface);
         --ytm-filter-fill: color-mix(in srgb, var(--ytm-on-surface) 6%, var(--ytm-filter-base));
         background-color: var(--ytm-filter-fill);
@@ -323,12 +329,12 @@
         }
       }
 
-      html:root #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
+      html:root:root #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
         ytmusic-chip-cloud-chip-renderer a.ytmusic-chip-cloud-chip-renderer {
         --ytm-filter-base: transparent;
       }
 
-      html:root :is(
+      html:root:root :is(
         ytmusic-search-page,
         #browse-page ytmusic-section-list-renderer #header ytmusic-chip-cloud-renderer[chip-type="DEFAULT"]
       ) :is(
@@ -345,7 +351,7 @@
         color: var(--ytm-on-primary) !important;
 
         &:is(:hover, :focus-visible) {
-          background-color: #292929 !important;
+          background-color: var(--ytm-primary-hover) !important;
         }
       }
 
@@ -370,16 +376,17 @@
 
       html:root ytmusic-card-shelf-renderer {
         & :is(.undercards-container-text, #undercards > yt-formatted-string,
-          #undercards > yt-attributed-string, #undercards ytmusic-message-renderer[render-style=RENDER_STYLE_SIMPLE_HEADER]),
-        & :is(.undercards-container-text, #undercards > yt-formatted-string,
-          #undercards > yt-attributed-string, #undercards ytmusic-message-renderer[render-style=RENDER_STYLE_SIMPLE_HEADER]) * {
-          --ytmusic-message-renderer-text-color: #000;
-          --ytmusic-text-primary: #000;
-          --yt-endpoint-color: #000;
-          --yt-endpoint-hover-color: #000;
-          --yt-endpoint-visited-color: #000;
-          color: #000 !important;
-          -webkit-text-fill-color: #000 !important;
+          #undercards > yt-attributed-string, #undercards ytmusic-message-renderer[render-style=RENDER_STYLE_SIMPLE_HEADER]) {
+          &,
+          & * {
+            --ytmusic-message-renderer-text-color: var(--ytm-primary);
+            --ytmusic-text-primary: var(--ytm-primary);
+            --yt-endpoint-color: var(--ytm-primary);
+            --yt-endpoint-hover-color: var(--ytm-primary);
+            --yt-endpoint-visited-color: var(--ytm-primary);
+            color: var(--ytm-primary) !important;
+            -webkit-text-fill-color: var(--ytm-primary) !important;
+          }
         }
       }
 
@@ -414,7 +421,7 @@
       }
 
       html:root ytmusic-navigation-button-renderer:not([button-style=STYLE_OUTLINE_BORDER])
-        button.ytmusic-navigation-button-renderer:is(:hover, :focus-within) {
+        button.ytmusic-navigation-button-renderer:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
         background-color: var(--ytm-surface-highest);
       }
 
@@ -437,7 +444,7 @@
         background-color: transparent;
         border: 1px solid var(--ytm-on-variant) !important;
 
-        &:hover {
+        &:is(:hover, :focus-visible) {
           background-color: var(--ytm-button-hover) !important;
         }
 
@@ -497,6 +504,7 @@
         }
       }
 
+      /* Player and queue */
       html:root ytmusic-player-page:not([player-fullscreened]) #side-panel.ytmusic-player-page {
         --ytmusic-static-brand-black: var(--ytm-surface);
       }
@@ -600,6 +608,7 @@
         }
       }
 
+      /* Comments */
       html:root ytmusic-comments {
         --td8562cdc203bc683: var(--ytm-divider);
         --t02c0a2c868c14ce8: var(--ytm-outline);
@@ -755,7 +764,7 @@
             color: var(--ytm-link);
           }
 
-          &:hover:not(:disabled, [aria-disabled="true"], .ytSpecButtonShapeNextDisabled) {
+          &:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"], .ytSpecButtonShapeNextDisabled) {
             background-color: var(--ytm-hover);
           }
         }
@@ -789,7 +798,7 @@
         ytmusic-like-button-renderer,
         ytmusic-player-bar:not([player-fullscreened]) .middle-controls-buttons
       ) :is(button.ytSpecButtonShapeNextIconButton, button.yt-spec-button-shape-next--icon-button, yt-icon-button) {
-        &:hover:not(:disabled, [disabled], [aria-disabled="true"], :has(> button:disabled),
+        &:is(:hover, :focus-visible):not(:disabled, [disabled], [aria-disabled="true"], :has(> button:disabled),
           ytmusic-player-bar[player-fullscreened] *) {
           background-color: var(--ytm-button-hover) !important;
         }
@@ -800,6 +809,7 @@
         --paper-listbox-background-color: var(--ytm-surface-high);
       }
 
+      /* New playlist */
       html:root ytmusic-playlist-form :is(.privacy-dropdown, .privacy-status-menu).ytmusic-playlist-form {
         & tp-yt-paper-dropdown-menu:not([disabled]),
         &:is(tp-yt-paper-dropdown-menu):not([disabled]) {
@@ -865,11 +875,12 @@
       ):not(:disabled, [aria-disabled="true"]) {
         color: var(--ytm-on-surface);
 
-        &:hover {
+        &:is(:hover, :focus-visible) {
           background-color: var(--ytm-button-hover);
         }
       }
 
+      /* Account and action menus */
       html:root ytmusic-multi-page-menu-renderer {
         --t08a7c6c176cbc5c2: var(--ytmusic-search-bar-background-bauhaus);
         --yt-endpoint-color: var(--ytm-on-surface);
@@ -1050,9 +1061,18 @@
         --t6216186c28b3834b: var(--ytm-on-inverse);
       }
 
+      /* An inset black focus ring disappears against filled black controls. */
       html:root ytmusic-app :is(a, button, [tabindex]):focus-visible,
       html:root ytmusic-search-box:focus-within .search-box.ytmusic-search-box {
         outline: 2px solid var(--ytm-primary);
+      }
+
+      html:root ytmusic-app :is(a, button, [tabindex]):focus-visible:is(
+        .ytSpecButtonShapeNextFilled, .yt-spec-button-shape-next--filled,
+        ytmusic-player[player-page-open] *, [player-fullscreened] *
+      ) {
+        outline-color: var(--ytm-on-primary);
+        box-shadow: 0 0 0 2px var(--ytm-primary);
       }
 
       html:root ytmusic-logo picture:has(img[src*="on_platform_logo_dark.svg"]) {
@@ -1106,8 +1126,8 @@
         color: #fff !important;
         -webkit-text-fill-color: #fff !important;
 
-        &:hover {
-          background-color: #292929 !important;
+        &:is(:hover, :focus-visible) {
+          background-color: var(--ytm-primary-hover) !important;
         }
       }
 
